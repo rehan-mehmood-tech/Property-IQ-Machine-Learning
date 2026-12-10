@@ -6,3 +6,10 @@ __pycache__/
 .pytest_cache/
 .env
 .streamlit/secrets.toml
+node_modules/
+.vite/
+*.tsbuildinfo
+.env.*
+!.env.example
+.vscode/
+.idea/

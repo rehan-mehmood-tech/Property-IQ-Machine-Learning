@@ -12,7 +12,13 @@ from frontend.bridge import dashboard_data, handle_action
 
 BUNDLE = Path(__file__).with_name("component_dist")
 
-st.set_page_config(page_title="PropertyIQ", layout="wide", initial_sidebar_state="collapsed")
+favicon = BUNDLE / "propertyiq-favicon.svg"
+st.set_page_config(
+    page_title="PropertyIQ",
+    page_icon=str(favicon) if favicon.is_file() else None,
+    layout="wide",
+    initial_sidebar_state="collapsed",
+)
 
 if not (BUNDLE / "index.html").is_file():
     st.error("The dashboard bundle is missing. Build the React component using the README commands.")
@@ -22,8 +28,15 @@ st.html("""
 <style>
 [data-testid="stAppViewContainer"] { background: #070b16; }
 [data-testid="stHeader"] { display: none; }
-[data-testid="stMainBlockContainer"] { max-width: none; padding: 0; }
-iframe[title$=".propertyiq"] { display: block; height: 100dvh !important; border: 0; }
+[data-testid="stMainBlockContainer"]:has(iframe[title$=".propertyiq"]) { max-width: none; padding: 0; }
+[data-testid="stMain"]:has(iframe[title$=".propertyiq"]) { overflow: clip; }
+iframe[title$=".propertyiq"] {
+    display: block;
+    width: 100%;
+    height: 100vh !important;
+    height: 100dvh !important;
+    border: 0;
+}
 </style>
 """)
 render_dashboard = declare_component("propertyiq", path=BUNDLE)

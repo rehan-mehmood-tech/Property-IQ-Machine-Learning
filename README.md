@@ -15,7 +15,9 @@ PropertyIQ embeds the exported Figma Make React and TypeScript interface in Stre
 
 ### Screenshots
 
-![PropertyIQ intelligence dashboard](docs/screenshots/dashboard.png)
+![PropertyIQ intelligence dashboard on desktop](docs/screenshots/dashboard.png)
+
+![PropertyIQ intelligence dashboard on mobile](docs/screenshots/mobile.png)
 
 [Property Valuation](docs/screenshots/estimator.png) · [Market Analytics](docs/screenshots/data-explorer.png) · [Model Intelligence](docs/screenshots/model-insights.png)
 
@@ -46,7 +48,7 @@ flowchart LR
   Encoder --> Model["Original scikit-learn estimator"]
 ```
 
-The React component uses TypeScript, Vite, Tailwind CSS, and SVG charts styled from the Figma export. The Python host sends dataset and evaluation data to the component, forwards commands to FastAPI, and keeps the API URL server-side. Predictions remain in React memory until the dashboard is reloaded. The iframe owns dashboard scrolling so the Figma sidebar and topbar keep their positions.
+The React component uses TypeScript, Vite, Tailwind CSS, and SVG charts styled from the Figma export. The Python host sends dataset and evaluation data to the component, forwards commands to FastAPI, and keeps the API URL server-side. Predictions remain in React memory until the dashboard is reloaded. The viewport-sized iframe has one main scroll area. The topbar stays visible, and tablet and mobile layouts use a keyboard-accessible navigation drawer. Prediction tables scroll horizontally within their cards when needed.
 
 ## Run locally
 
@@ -86,7 +88,7 @@ npm run check
 npm run build:component
 ```
 
-Run the integrated UI through `frontend/app.py` so the component can communicate with the Python host. Include the refreshed bundle with the source when publishing changes.
+Run the integrated UI through `frontend/app.py` so the component can communicate with the Python host. Include the refreshed bundle with the source when publishing changes. The SVG wordmark, compact mark, and favicon live in the React source's public directory. Streamlit uses the bundled SVG favicon for the outer browser tab.
 
 ## API
 
@@ -124,6 +126,8 @@ Example request body for `POST /predict`:
 4. Open the deployed dashboard, confirm **Model ready**, submit a prediction, and check the reset, Market Analytics filter, and Model Intelligence charts. On a cold backend, retry **Refresh data** on the overview once the service has started.
 
 ## Limitations
+
+A reload clears the in-memory prediction history. The API can briefly be unavailable while a free Render service starts. Historical analytics remain available during that time.
 
 The model assumes additive linear effects and treats furnishing levels as equally spaced. Coefficients express a change in model output for a one-unit input change, holding other inputs fixed. The scale differs by feature, and the coefficients do not establish causal effects. Extrapolation outside the observed sample can give implausible or negative estimates. The API returns the original model output with a warning in those cases.
 

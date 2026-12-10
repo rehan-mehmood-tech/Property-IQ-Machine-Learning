@@ -61,6 +61,6 @@ if (window.parent === window) {
     );
   });
   Streamlit.setComponentReady();
-  // The host fits the iframe to the viewport, with scrolling inside the React shell.
-  Streamlit.setFrameHeight(400);
+  // Streamlit’s viewport-sized iframe rule owns height. Content scrolls within main.
+  Streamlit.setFrameHeight(0);
 }

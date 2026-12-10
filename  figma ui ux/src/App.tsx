@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Icon, type IconName } from "./components/Icon";
 import { makePrediction } from "./services/predictionService";
 import { Histogram, ScatterPlot } from "./components/DataCharts";
@@ -52,21 +52,12 @@ const PAGE_LABELS: Record<PageId, string> = {
   about: "About Dataset",
 };
 
+const brandAsset = (name: string) => `${import.meta.env.BASE_URL}propertyiq-${name}.svg`;
+
 function Logo() {
   return (
     <div className="brand">
-      <div className="brand-mark" aria-hidden="true">
-        <svg viewBox="0 0 32 32">
-          <path d="M5 13 16 5l11 8v14H5Z" />
-          <path d="M11 27V16h10v11M10 11h12" />
-        </svg>
-      </div>
-      <div>
-        <strong>
-          Property<span>IQ</span>
-        </strong>
-        <small>REAL ESTATE INTELLIGENCE</small>
-      </div>
+      <img src={brandAsset("logo")} alt="PropertyIQ" width="148" height="34" />
     </div>
   );
 }
@@ -76,19 +67,30 @@ function Sidebar({
   setPage,
   open,
   close,
+  mobile,
 }: {
   page: PageId;
   setPage: (p: PageId) => void;
   open: boolean;
   close: () => void;
+  mobile: boolean;
 }) {
   const { data } = useDashboard();
-  return (
+  const drawer = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const dialog = drawer.current;
+    if (!dialog) return;
+    if (open && !dialog.open) dialog.showModal();
+    if (!open && dialog.open) dialog.close();
+  }, [open, mobile]);
+  const contents = (
     <>
-      <div className={`sidebar-backdrop ${open ? "show" : ""}`} onClick={close} />
-      <aside className={`sidebar ${open ? "open" : ""}`}>
-        <Logo />
-        <nav>
+        <div className="sidebar-brand">
+          <Logo />
+          {mobile && <button type="button" className="icon-button close-menu" aria-label="Close menu"
+            onClick={close}><span aria-hidden="true">×</span></button>}
+        </div>
+        <nav aria-label="Dashboard">
           {NAV.map((group) => (
             <div className="nav-group" key={group.group}>
               <div className="nav-label">{group.group}</div>
@@ -96,6 +98,7 @@ function Sidebar({
                 <button
                   className={`nav-item ${page === item.id ? "active" : ""}`}
                   key={item.id}
+                  aria-current={page === item.id ? "page" : undefined}
                   onClick={() => {
                     setPage(item.id);
                     close();
@@ -129,18 +132,26 @@ function Sidebar({
             {data.ready ? "FastAPI connected" : "FastAPI unavailable"}
           </div>
         </div>
-      </aside>
     </>
+  );
+  if (!mobile) return <aside className="sidebar">{contents}</aside>;
+  return (
+    <dialog id="navigation-drawer" className="navigation-drawer" ref={drawer}
+      aria-label="Dashboard navigation" onClose={close}
+      onClick={(event) => { if (event.target === event.currentTarget) close(); }}>
+      <aside className="sidebar">{contents}</aside>
+    </dialog>
   );
 }
 
-function Topbar({ page, openMenu }: { page: PageId; openMenu: () => void }) {
+function Topbar({ page, openMenu, menuOpen }: { page: PageId; openMenu: () => void; menuOpen: boolean }) {
   const { data } = useDashboard();
   return (
     <header className="topbar">
-      <button className="icon-button menu-button" onClick={openMenu} aria-label="Open menu">
+      <button className="icon-button menu-button" onClick={openMenu} aria-label="Open menu" aria-expanded={menuOpen} aria-controls="navigation-drawer" aria-haspopup="dialog">
         <Icon name="menu" />
       </button>
+      <img className="mobile-brand" src={brandAsset("mark")} alt="PropertyIQ" width="30" height="30" />
       <div className="crumb">
         <span>PropertyIQ</span>
         <Icon name="chevron" size={13} />
@@ -322,7 +333,7 @@ function HistoryTable({
   select?: (p: Prediction) => void;
 }) {
   return (
-    <div className="table-scroll">
+    <div className="table-scroll" role="region" aria-label="Scrollable prediction records" tabIndex={0}>
       <table>
         <thead>
           <tr>
@@ -619,6 +630,7 @@ function Valuation({ addPrediction }: { addPrediction: (p: Prediction) => void }
   const { data, predict, refresh } = useDashboard();
   const [input, setInput] = useState<PropertyInput>(DEFAULT_INPUT);
   const [errorMessage, setErrorMessage] = useState("");
+  const assessment = useRef<HTMLDivElement>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [result, setResult] = useState<Prediction | null>(null);
@@ -637,6 +649,9 @@ function Valuation({ addPrediction }: { addPrediction: (p: Prediction) => void }
     if (Object.keys(next).length) return;
     setResult(null);
     setStatus("loading");
+    if (matchMedia("(max-width: 1080px)").matches) {
+      assessment.current?.scrollIntoView({ block: "start" });
+    }
     try {
       const prediction = makePrediction(input, await predict(input));
       setResult(prediction);
@@ -814,6 +829,7 @@ function Valuation({ addPrediction }: { addPrediction: (p: Prediction) => void }
             </div>
           </form>
         </Card>
+        <div className="assessment-panel" ref={assessment} aria-live="polite">
         <Card
           title="Valuation Assessment"
           subtitle="Model inference and historical context"
@@ -876,6 +892,7 @@ function Valuation({ addPrediction }: { addPrediction: (p: Prediction) => void }
           )}
           {status === "success" && result && <PredictionResult result={result} />}
         </Card>
+        </div>
       </div>
       {result && (
         <Card
@@ -1368,12 +1385,26 @@ function AboutDataset() {
 export default function App() {
   const [page, setPage] = useState<PageId>("dashboard");
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [mobile, setMobile] = useState(() => matchMedia("(max-width: 1024px)").matches);
+  const main = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const breakpoint = matchMedia("(max-width: 1024px)");
+    const update = () => {
+      setMobile(breakpoint.matches);
+      if (!breakpoint.matches) setSidebarOpen(false);
+    };
+    breakpoint.addEventListener("change", update);
+    return () => breakpoint.removeEventListener("change", update);
+  }, []);
+  useLayoutEffect(() => {
+    main.current?.scrollTo({ top: 0 });
+  }, [page]);
   const [predictions, setPredictions] = useState<Prediction[]>([]);
   const [historySelection, setHistorySelection] = useState<Prediction | null>(null);
   const navigate = (p: PageId, prediction?: Prediction) => {
     setHistorySelection(prediction ?? null);
     setPage(p);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (p === page) main.current?.scrollTo({ top: 0 });
   };
   const content = (() => {
     switch (page) {
@@ -1404,10 +1435,11 @@ export default function App() {
         page={page}
         setPage={navigate}
         open={sidebarOpen}
+        mobile={mobile}
         close={() => setSidebarOpen(false)}
       />
-      <main>
-        <Topbar page={page} openMenu={() => setSidebarOpen(true)} />
+      <main ref={main}>
+        <Topbar page={page} openMenu={() => setSidebarOpen(true)} menuOpen={sidebarOpen} />
         {content}
         <footer>
           PropertyIQ Intelligence Platform <span>•</span> Educational use only

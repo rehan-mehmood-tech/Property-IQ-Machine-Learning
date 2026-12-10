@@ -14,7 +14,8 @@ export default defineConfig({
         handler: (html) => html
           .replace("<!-- figma:lang -->", "en")
           .replace("<!-- figma:title -->", "PropertyIQ")
-          .replace("<!-- figma:head-end -->", '<link rel="icon" href="./favicon.png">'),
+          .replace("<!-- figma:head-end -->", '<link rel="icon" type="image/svg+xml" href="./propertyiq-favicon.svg">' +
+            '<meta name="description" content="PropertyIQ housing analytics and model valuation dashboard.">'),
       },
     },
   ],
