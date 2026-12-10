@@ -1,0 +1,10 @@
+{
+  "description": "Explore housing data, analyze model performance, and estimate residential property values with an interactive real estate intelligence platform.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
